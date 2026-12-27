@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "prism"
+
 module Trysac
   module ErbTemplateLint
     # Checks the Ruby code of the tags with Prism; the code is never executed.
@@ -13,8 +15,7 @@ module Trysac
         error = syntax_error("def __erb;#{ruby_program(tags)}\nend")
         return unless error
 
-        line = error.message[/\(erb\):(\d+)/, 1].to_i
-        add_at_tag(syntax_tag(tags, line), "ruby-syntax", "Ruby syntax error")
+        add_at_tag(syntax_tag(tags, error.location.start_line), "ruby-syntax", "Ruby syntax error")
       end
 
       def syntax_tag(tags, line)
@@ -22,10 +23,7 @@ module Trysac
       end
 
       def syntax_error(program)
-        RubyVM::InstructionSequence.compile(program, "(erb)")
-        nil
-      rescue SyntaxError => e
-        e
+        Prism.parse(program).errors.min_by { |error| error.location.start_offset }
       end
 
       def ruby_program(tags)
