@@ -7,7 +7,8 @@
 # required version.rb would count as uncovered. The optional carriage return keeps the match on a CRLF checkout.
 Gem::Specification.new do |spec|
   spec.name = "u640-erb-template-lint"
-  spec.version = File.read(File.join(__dir__, "lib/trysac/erb_template_lint/version.rb"))[/^\s*VERSION = "([^"]+)"\r?$/, 1]
+  spec.version = File.read(File.join(__dir__, "lib/trysac/erb_template_lint/version.rb"))[/^\s*VERSION = "([^"]+)"\r?$/,
+                                                                                          1]
   spec.authors = ["Miguel Gomez"]
   spec.summary = <<~SUMMARY.strip
     Linter for ERB templates that finds unsafe output, broken HTML nesting and basic accessibility faults, with line and column
@@ -24,4 +25,6 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir["lib/**/*.rb", "CHANGELOG.md", "LICENSE", "README.md"]
   spec.require_paths = ["lib"]
+
+  spec.add_dependency "rake", ">=13", "<14"
 end
