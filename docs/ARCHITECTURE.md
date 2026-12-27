@@ -1,32 +1,10 @@
 # Architecture
 
-## Purpose
+`Trysac::ErbTemplateLint.lint(source, path:, config:)` returns an array of `Problem`.
 
-The gem `u640-erb-template-lint` is a small, dependency-free Ruby library: Linter for ERB templates that finds unsafe output, broken HTML nesting and basic accessibility faults, with line and column
+1. `Template` finds ERB tags (`<%= %>`, `<%== %>`, `<% %>`, `<%# %>`, `<%- -%>`) and builds a masked copy of the source in which every tag character except newlines is replaced by one placeholder character. Offsets are therefore identical in both texts, and `Text` converts them to line and column.
+2. `HtmlScanner` reads opening and closing tags and attributes from the masked text. Script and style contents are raw text.
+3. `Analyzer` merges HTML events with ERB control events (`if`, `else`, `end`, `do` blocks) in offset order. A block frame remembers the element stack before it; at `end` the stack becomes the common prefix of its branches, so conditional parts never cause false alarms.
+4. Ruby code is joined into one program (lines preserved) and parsed with Prism; it is never evaluated.
 
-## Shape
-
-```text
-caller code --> require "trysac/erb_template_lint" (lib/trysac/erb_template_lint.rb)
-                    |
-                    +-- module Trysac::ErbTemplateLint (lib/trysac/erb_template_lint/)
-                          +-- modules with pure module functions; no I/O, no global mutable state
-                          +-- @api private helpers (optional)
-```
-
-- **Public API**: every public module, class, constant and method under `lib/` that is not marked
-  `@api private`. Private helpers may change without a major version.
-- **Errors**: invalid input raises an `ArgumentError` subclass of the library (such as
-  `BlankInputError`) documented with `@raise`. The library never prints, exits, monkey-patches
-  core classes or changes global state.
-- **Side effects**: none. If a feature needs I/O, accept an IO object, a string or a small duck
-  type instead of opening files, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/check.rb` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+`Runner` and `RakeTask` lint files and print `path:line:column rule message`. Limits (bytes, nesting depth, problems) raise `LimitError` or truncate the result. Every error derives from `Error` and has a stable `code`.

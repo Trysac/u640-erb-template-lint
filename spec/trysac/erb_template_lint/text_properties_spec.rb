@@ -2,35 +2,22 @@
 
 require "spec_helper"
 
-# Property specs: invariants checked on inputs generated from a fixed seed, so every run checks the same cases.
-RSpec.describe "Text.normalize properties" do
-  let(:text) { Trysac::ErbTemplateLint::Text }
-  let(:inputs) do
-    alphabet = [*"a".."z", *"A".."Z", *"0".."9", " ", "\t", "\n", "-", "_", "é", "Ä"]
-    Array.new(200) do |index|
-      random = Random.new(index)
-      core = Array.new(random.rand(1..12)) { alphabet[random.rand(alphabet.size)] }.join
-      "#{" " * random.rand(3)}x#{core}#{"\t" * random.rand(3)}"
-    end
+RSpec.describe Trysac::ErbTemplateLint::Text do
+  def naive(source, offset)
+    prefix = source[0, offset]
+    [prefix.count("\n") + 1, offset - (prefix.rindex("\n") || -1)]
   end
 
-  it "is idempotent" do
-    inputs.each do |input|
-      once = text.normalize(input)
-      expect(text.normalize(once)).to eq(once)
-    end
-  end
-
-  it "leaves no surrounding whitespace" do
-    inputs.each do |input|
-      result = text.normalize(input)
-      expect(result).to eq(result.strip)
-    end
-  end
-
-  it "has no ASCII upper-case letters" do
-    inputs.each do |input|
-      expect(text.normalize(input)).not_to match(/[A-Z]/)
+  describe ".position" do
+    it "agrees with a naive line and column count" do
+      rng = Random.new(42)
+      alphabet = ["a", "b", "\n", " ", "\u00e9", "<"]
+      200.times do
+        source = Array.new(rng.rand(0..40)) { alphabet[rng.rand(alphabet.size)] }.join
+        starts = described_class.line_starts(source)
+        actual = (0..source.length).map { |offset| described_class.position(starts, offset) }
+        expect(actual).to eq((0..source.length).map { |offset| naive(source, offset) })
+      end
     end
   end
 end
